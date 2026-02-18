@@ -7,14 +7,13 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body {
-            background-color: #0f172a; /* Fond sombre profond */
+            background-color: #0f172a;
         }
         .chat-container { 
             height: calc(100vh - 180px); 
             scrollbar-width: thin;
             scrollbar-color: #475569 #0f172a;
         }
-        /* Style des messages */
         .message-user { 
             background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
             color: white; 
@@ -27,13 +26,10 @@
             border-radius: 20px 20px 20px 4px; 
             border: 1px solid #334155;
         }
-        /* Animation de chargement */
         .typing-dots span { animation: blink 1.4s infinite both; }
         .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
         .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
         @keyframes blink { 0% { opacity: 0.2; } 20% { opacity: 1; } 100% { opacity: 0.2; } }
-        
-        /* Input styling */
         .input-area {
             background-color: #1e293b;
             border-top: 1px solid #334155;
@@ -43,7 +39,6 @@
 <body class="font-sans text-slate-200">
 
     <div class="max-w-3xl mx-auto flex flex-col min-h-screen shadow-2xl">
-        <!-- Header moderne -->
         <header class="p-6 text-center border-b border-slate-800 bg-slate-900/50 backdrop-blur-md sticky top-0 z-10">
             <h1 class="text-2xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-400">
                 Mon Assistant IA
@@ -54,42 +49,40 @@
             </div>
         </header>
 
-        <!-- Zone de Chat -->
         <div id="chat-box" class="chat-container overflow-y-auto p-6 space-y-6 flex-grow">
-            <!-- Message de bienvenue -->
             <div class="flex justify-start">
                 <div class="message-ai p-4 max-w-[85%] shadow-lg leading-relaxed">
-                    Bonjour ! Je suis votre nouvel assistant intelligent. Comment puis-je vous éclairer aujourd'hui ?
+                    Bonjour ! Je suis prêt à vous répondre. Posez-moi votre question.
                 </div>
             </div>
         </div>
 
-        <!-- Indicateur de chargement -->
         <div id="loading" class="hidden px-6 py-2">
             <div class="message-ai p-3 inline-block typing-dots">
                 <span class="text-xl">.</span><span class="text-xl">.</span><span class="text-xl">.</span>
             </div>
         </div>
 
-        <!-- Zone d'input -->
         <div class="input-area p-6 pb-8">
             <div class="relative flex items-center">
                 <input type="text" id="user-input" 
                     placeholder="Posez une question..." 
                     class="w-full bg-slate-800 border border-slate-700 text-white rounded-2xl px-6 py-4 pr-16 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all placeholder:text-slate-500">
                 <button id="send-btn" 
-                    class="absolute right-2 bg-indigo-600 text-white p-3 rounded-xl hover:bg-indigo-500 transition-all hover:scale-105 active:scale-95">
+                    class="absolute right-2 bg-indigo-600 text-white p-3 rounded-xl hover:bg-indigo-500 transition-all">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
                     </svg>
                 </button>
             </div>
-            <p class="text-[10px] text-center text-slate-500 mt-3">Utilise l'infrastructure OpenRouter • Modèle Gemini 2.0</p>
+            <p class="text-[10px] text-center text-slate-500 mt-3">Infrastructure OpenRouter • Modèle Gemini 2.0 Free</p>
         </div>
     </div>
 
     <script>
-        const API_KEY = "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"; 
+        // Remplace par ta NOUVELLE clé si "User Not Found" persiste
+        const API_KEY = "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"; 
+        
         const MODEL = "google/gemini-2.0-flash-exp:free"; 
 
         const chatBox = document.getElementById('chat-box');
@@ -100,11 +93,9 @@
         function addMessage(text, isUser = false) {
             const wrapper = document.createElement('div');
             wrapper.className = isUser ? 'flex justify-end' : 'flex justify-start';
-            
             const msgDiv = document.createElement('div');
             msgDiv.className = (isUser ? 'message-user' : 'message-ai') + ' p-4 max-w-[85%] shadow-lg leading-relaxed';
             msgDiv.innerText = text;
-            
             wrapper.appendChild(msgDiv);
             chatBox.appendChild(wrapper);
             chatBox.scrollTop = chatBox.scrollHeight;
@@ -119,7 +110,9 @@
                     method: "POST",
                     headers: {
                         "Authorization": `Bearer ${API_KEY}`,
-                        "Content-Type": "application/json"
+                        "Content-Type": "application/json",
+                        "HTTP-Referer": "https://github.com/tp-ai", 
+                        "X-Title": "Mon-Assistant-IA"
                     },
                     body: JSON.stringify({
                         "model": MODEL,
@@ -131,12 +124,16 @@
                 
                 if (data.choices && data.choices[0]) {
                     addMessage(data.choices[0].message.content, false);
+                } else if (data.error) {
+                    // Affichage détaillé de l'erreur pour débogage
+                    console.error("Détails de l'erreur:", data.error);
+                    addMessage("Erreur OpenRouter : " + (data.error.message || "Problème d'authentification"), false);
                 } else {
-                    addMessage("Désolé, je ne parviens pas à répondre. Vérifiez votre quota API.", false);
+                    addMessage("Réponse inattendue. Vérifiez votre compte OpenRouter.", false);
                 }
 
             } catch (error) {
-                addMessage("Erreur de connexion au serveur.", false);
+                addMessage("Erreur réseau. Vérifiez votre clé API.", false);
             } finally {
                 loading.classList.add('hidden');
             }
